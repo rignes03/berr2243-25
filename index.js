@@ -1,51 +1,67 @@
-// Week 2 Exercise - MongoDB CRUD Operations
+// Week 2 Lab - MongoDB CRUD Operations
 
 const { MongoClient } = require("mongodb");
 
-// Connection string for MongoDB Compass (local)
+// MongoDB connection (local)
 const uri = "mongodb://127.0.0.1:27017";
-
-// Create a new MongoClient
 const client = new MongoClient(uri);
 
-// Sample driver data
-const drivers = [
+// Sample drivers
+const driversList = [
   { name: "John Doe", rating: 4.5, available: true },
   { name: "Jane Smith", rating: 4.8, available: true },
   { name: "Ali Hassan", rating: 4.2, available: false },
   { name: "Mary Lee", rating: 4.6, available: true }
 ];
 
-async function run() {
+async function runLab() {
   try {
-    await client.connect(); // connect to MongoDB
-    console.log("✅ Connected to MongoDB");
+    await client.connect();
+    console.log("Connected to MongoDB 👍");
 
-    const db = client.db("driverDB"); // your database
-    const collection = db.collection("drivers"); // your collection
+    const db = client.db("driverDB");
+    const drivers = db.collection("drivers");
 
-    // INSERT (Create)
-    await collection.insertMany(drivers);
-    console.log("✅ Drivers inserted successfully");
+    // Only insert if collection is empty
+    const existing = await drivers.countDocuments();
+    if (existing === 0) {
+      await drivers.insertMany(driversList);
+      console.log("Drivers added ✅");
+    } else {
+      console.log("Drivers already in DB, skipping insert");
+    }
 
-    // QUERY (Read)
-    const result = await collection.find({ rating: { $gte: 4.5 } }).toArray();
-    console.log("\n⭐ Drivers with rating >= 4.5:");
-    console.log(result);
+    // Show drivers with rating >= 4.5
+    const topDrivers = await drivers.find({ rating: { $gte: 4.5 } }).toArray();
+    console.log("\nDrivers with rating >= 4.5:");
+    console.table(topDrivers);
 
-    // UPDATE
-    await collection.updateOne({ name: "John Doe" }, { $inc: { rating: 0.1 } });
-    console.log("\n🔧 Increased John Doe’s rating by 0.1");
+    // Ensure John Doe starts at 4.5, then increase to 4.6
+    await drivers.updateOne(
+      { name: "John Doe" },
+      { $set: { rating: 4.5 } }
+    );
+    await drivers.updateMany(
+      { rating: { $gte: 4.5 } },
+      { $inc: { rating: 0.1 } }
+    ); 
 
-    // DELETE
-    await collection.deleteMany({ available: false });
-    console.log("\n🗑 Deleted unavailable drivers");
-  } catch (error) {
-    console.error("❌ Error:", error);
+    // Fetch and round for display
+    const john = await drivers.findOne({ name: "John Doe" });
+    john.rating = Number(john.rating.toFixed(1));
+    console.log("\nJohn Doe after rating bump:");
+    console.log(john);
+
+    // Remove drivers who aren’t available
+    const removed = await drivers.deleteMany({ available: false });
+    console.log(`\nRemoved ${removed.deletedCount} unavailable driver(s) 🗑`);
+
+  } catch (err) {
+    console.error("Oops, something went wrong:", err);
   } finally {
     await client.close();
-    console.log("\n🔒 Connection closed");
+    console.log("\nMongoDB connection closed 🔒");
   }
 }
 
-run();
+runLab();
