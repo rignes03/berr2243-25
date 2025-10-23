@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 // Week 2 Lab - MongoDB CRUD Operations
 
 const { MongoClient } = require("mongodb");
@@ -65,3 +66,38 @@ async function runLab() {
 }
 
 runLab();
+=======
+const { MongoClient } = require('mongodb');
+
+async function main() {
+    //Replace <connection-string> with your MongoDB URI
+    const uri = "mongodb://localhost:27017"
+    const client = new MongoClient(uri);
+
+    console.time("MongoDB Connection Time"); // Start time tracking
+
+    try {
+        
+        await client.connect();        
+        console.log("Connected to MongoDB!");
+        console.timeEnd("MongoDB Connection Time"); // End time tracking
+
+        const db = client.db ("testDB");
+        const collection = db.collection("users");
+
+        //Insert a document
+        await collection.insertOne({name: "Rignes", age: 2002});
+        console.log ("Document inserted!");
+
+       //Query the document
+       const result = await collection.findOne({ name: "Rignes" });
+       console.log("Query result:", result);
+    } catch (err)  {
+        console.error("Error:", err);
+    } finally{
+        await client.close();
+    }
+}
+
+main();
+>>>>>>> a6a93491ef5febb0a55dbfe3bd8f544d1b362f68
